@@ -4,8 +4,8 @@
 
 This guide is for engineers using a coding agent for chip front-end development.
 It covers preparing a task, running the flow, reviewing results and continuing
-after changes or interruptions. In the prompts below, replace `{module_dir}`
-with the absolute path to your module workspace: the
+after changes or interruptions. In the prompts below, replace `{workspace_dir}`
+with the absolute path to your engineering workspace: the
 directory containing its requirements, generated artifacts and run history.
 
 ## 1. Prepare the environment
@@ -46,11 +46,11 @@ while configuring the tools.
 
 ## 2. Define the task
 
-Choose a module workspace and put the original requirements and reference
-material under `intent/`:
+Choose an engineering workspace and provide the original requirements and references.
+You can ask the agent to organize them in the following layout, or prepare the files yourself:
 
 ```text
-module_dir/
+workspace_dir/
 └── intent/
     ├── brainstorm.md
     └── ...                 Reference models, register maps or other reference materials
@@ -72,7 +72,7 @@ material rather than relying on a link to an external file.
 If you need help establishing the requirements, use the `brainstorm` skill in a
 separate session:
 
-> Run the brainstorm skill for {module_dir}. Use the supplied requirements and references to establish the design task.
+> Run the brainstorm skill for {workspace_dir}. Use the supplied requirements and references to establish the design task.
 
 Review the resulting `intent/brainstorm.md` and its referenced material before
 starting the flow. An existing suitable specification can be used directly;
@@ -83,7 +83,44 @@ references, but placing them in the workspace does not register completed stages
 
 Start a new session with VeriPower enabled and ask:
 
-> Run the design-flow skill for {module_dir}.
+> Run the design-flow skill for {workspace_dir}, using the original requirements and references I provided. Complete functional verification and synthesis for this task.
+
+Describe the delivery you need, or specify stage conclusions yourself. For a new project,
+give the agent the original materials; for an existing project, refer to its materials and
+results. You can supply a declaration or let the agent choose its filename and location
+and create it during the task. For example:
+
+```yaml
+workspace: ./projects/fifo
+targets:
+  - simulation
+  - synthesis
+```
+
+The declaration's `targets` are required conclusions, not an execution list. The
+engine adds necessary producers and checks, reuses applicable evidence, and saves
+the selection. The agent submits the written declaration with `apply --config <file>`.
+After successful adoption, `decide --workspace {workspace_dir}` selects the next action.
+Subsequent calls and session recovery use the saved selection. Targets stay fixed until
+completion and all runs are collected.
+Reapplying unchanged targets preserves the selection, including after completion.
+The declaration filename is unrestricted. `status` reports the accepted targets, necessary
+stages and the states of all registered stages; a missing stage outside the necessary
+range is not unfinished work for this task. Original requirements remain in force.
+
+`workspace` locates the engineering tree. Relative paths resolve against the declaration's
+directory. Apply creates a missing root or uses the existing tree and returns its absolute
+`workspace` path for subsequent commands. It preserves materials, results and history;
+configuration acceptance does not establish that stage inputs are ready. Changing the path
+selects another engineering tree, rather than moving the existing one. The RTL top name is
+separate: it remains `module` in `manifest.json`.
+
+After the current work is complete and all runs have been collected, you can ask:
+
+> Continue timing analysis in the same workspace.
+
+The agent updates `targets` in the same declaration and reapplies it. The engine reuses
+applicable specification, RTL, lint/CDC and synthesis evidence and schedules the needed work.
 
 The agent develops the specification and RTL, plans and implements verification,
 and coordinates tool analyses and rework. State any decisions you reserve and
@@ -93,7 +130,7 @@ execution remains subject to the agent harness's permissions.
 
 To check progress, ask:
 
-> Report the current status of {module_dir}, including unfinished work, failed checks and any decision needed from me.
+> Report the current status of {workspace_dir}, including unfinished work, failed checks and any decision needed from me.
 
 The status view uses these labels:
 
@@ -116,9 +153,9 @@ requirements clarification and let the agent investigate and repair it.
 You can review published results as work progresses. Ask for a summary tied to
 the original requirements:
 
-> Summarize the results for {module_dir} against the original requirements. Include the verdict and technical evidence for each requirement, measurement conditions, unresolved findings and any requirements that need assessment outside the flow.
+> Summarize the results for {workspace_dir} against the original requirements. Include the verdict and technical evidence for each requirement, measurement conditions, unresolved findings and any requirements that need assessment outside the flow.
 
-Start with the files below. Directories are relative to `{module_dir}`; filenames
+Start with the files below. Directories are relative to `{workspace_dir}`; filenames
 are relative to the directory in their row. Each stage's `result.json` records
 its verdict and the artifacts actually published.
 
@@ -166,7 +203,7 @@ netlist and reports can be used outside VeriPower with their required files,
 libraries and environment settings.
 
 To preserve a project you can resume, wait for active work to end and save an
-independent copy of the entire module directory, including `events.jsonl`, the
+independent copy of the entire engineering workspace, including `events.jsonl`, the
 published results and `runs/`. Retain the tool and library configuration too.
 Published and run files can share content through hard links, so the archive
 must be independent of the working copy.
@@ -177,7 +214,7 @@ must be independent of the working copy.
 
 Describe the intended change and what must remain true. For example:
 
-> Diagnose and resolve this timing issue in {module_dir}, then run the affected checks. Preserve the required functionality and interfaces.
+> Diagnose and resolve this timing issue in {workspace_dir}, then run the affected checks. Preserve the required functionality and interfaces.
 
 If you made edits yourself, identify the files and keep the changes in version
 control. Ask the flow to reassess them and state which edits must be preserved.
@@ -199,9 +236,9 @@ original requirements or reference contents cause reassessment across the flow.
 
 ### Continue after an interruption
 
-Keep the module workspace and open a new session with VeriPower enabled:
+Keep the engineering workspace and open a new session with VeriPower enabled:
 
-> Continue the design flow for {module_dir}. Check any outstanding executors before collecting results, then resume the unfinished work.
+> Continue the design flow for {workspace_dir}. Check any outstanding executors before collecting results, then resume the unfinished work.
 
 The agent checks the project history and current files, establishes whether
 previously started work is still running, and collects finished runs before

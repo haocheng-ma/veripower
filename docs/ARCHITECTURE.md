@@ -63,6 +63,10 @@ results in the common result format. A stage's pass verdict concerns its own
 delivery and checking scope; subsequent feedback can confirm or revise the
 design choices on which it depends.
 
+Simulation planning owns the functional verification strategy. Power analysis
+owns its measurement planning, experiment implementation and assessment, using
+the original requirements, specification and reusable verification material.
+
 ## Coordinating development across iterations
 
 ### Tasks, artifacts and stage conclusions
@@ -72,6 +76,14 @@ of artifacts form the dependency graph used for scheduling and repair routing.
 Executors revise artifacts owned by their task. When feedback
 requires changes to shared design decisions or another task's artifacts, the
 responsible task performs the revision, coordinated with affected work.
+
+The complete registry is independent of the task's selected `targets`.
+`apply --config` accepts the required stage conclusions; the engine expands
+artifact producers and declared engineering prerequisites, sharing common work.
+For example, `synthesis` requires `lint-cdc` even though it does not consume its
+artifacts. Such checks do not become repair owners. Conditional sequencing only
+orders stages that already need work. Stage owners still choose their professional
+methods and reusable measurements.
 
 Task handoff and result submission connect technical work to process coordination.
 The orchestrating agent asks the engine to select work from the current artifacts
@@ -115,6 +127,11 @@ responsibility is unclear, a dedicated diagnosis task investigates the failed ru
 Unresolved attribution returns to the orchestrator for further investigation or
 a decision under the task's authorization.
 
+Each decision derives the complete required conclusion scope. Candidate selection
+combines conclusions that are not currently valid with outstanding repair duties,
+then applies readiness and ordering checks. An existing pass does not cancel a
+diagnosed repair duty.
+
 The engine identifies potentially affected tasks from artifact dependencies.
 Executors analyze the actual impact to determine which evidence can be reused
 and which checks must be repeated. Independent tasks may run concurrently;
@@ -124,11 +141,28 @@ existing artifacts and applicable conclusions.
 
 ### Continuity and completion
 
-Artifacts and run records persist in the module workspace and support work across
+Artifacts and run records persist in the engineering workspace and support work across
 iterations and sessions.
+One declaration supplies `workspace` and `targets`. `apply --config` resolves relative workspace
+paths against that file's directory, creates a missing engineering root or uses the existing tree,
+and returns its absolute path. Subsequent operations use `--workspace`; they read engineering
+history without rereading the declaration. Workspace paths and the RTL top name
+(`manifest.json.module`) are separate concepts.
 After an interruption, the orchestrator identifies uncollected runs, checks
 whether their executors are still running and resumes pending work. The engine
 records collection, while the harness provides executor completion information.
+
+The accepted targets are saved in the workspace and followed for the agreed task.
+Once the work has completed and all runs have been collected,
+`apply --config` can submit another selection in the same workspace. Existing artifacts
+and history remain, and still-applicable conclusions are reused. Accepting different
+targets requires collecting all dispatched runs. Known failures and revalidation
+caused by published changes remain required across target updates.
+
+Applying unchanged targets preserves the selection, even after completion. `apply`
+accepts configuration without selecting an action; `decide` selects the next action
+from the accepted configuration and current evidence. `DONE` is the computed completion
+of the currently required conclusions.
 
 The flow completes when every required stage has a passing result applicable to
 the current artifacts and all dispatched runs have been collected. The
@@ -157,6 +191,7 @@ The implementation follows these boundaries:
 | Stage result interface | [Shared result schema](../framework/references/schemas/envelope.schema.json) |
 | Agent orchestration | [design-flow](../skills/design-flow/SKILL.md) |
 | Task declarations and artifact dependencies | [rules.py](../framework/scripts/rules.py) |
+| Stage selection and composition | [workflow.py](../framework/scripts/workflow.py) |
 | Result validity, scheduling and publication | [kernel.py](../framework/scripts/kernel.py) and the [framework components](../framework/README.md) |
 | Agent harness integration | [Claude Code](../.claude/README.md), [OpenCode](../.opencode/README.md), [DeepSeek Harness](../.dsh/README.md), [Codex](../.codex-plugin/README.md) |
 

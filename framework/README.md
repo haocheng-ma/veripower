@@ -14,12 +14,14 @@ commands to coordinate their work.
 | Path | What it is | Primary consumer | Available to |
 |---|---|---|---|
 | `references/schemas/envelope.schema.json` | The cross-stage `result.json` envelope that every stage's own `result.schema.json` composes by JSON Schema `$ref`, carrying the universal fields any reader can rely on regardless of which stage produced the file. | anyone reading a `result.json` | all skills, orchestrator, tests |
-| `references/schemas/events/` | Schemas used to validate event records before appending to `<module-dir>/events.jsonl`. | `store.py` | all consumers of `events.jsonl` |
+| `references/schemas/events/` | Schemas used to validate event records before appending to `<workspace-dir>/events.jsonl`. | `store.py` | all consumers of `events.jsonl` |
 | `references/prompts/stage-subagent.md.tpl` | The prompt template for a stage subagent. Directs the executor to its skill and the workdir's `dispatch.json` for inputs and task context. | `design-flow`, as renderer | designers studying the protocol |
-| `scripts/kernel.py` | CLI entry point: validates commands, derives outcomes and coordinates module updates through storage operations. | `design-flow` | tests, manual operators |
+| `scripts/kernel.py` | CLI entry point: validates commands, formats dispatch arguments, derives outcomes and coordinates workspace updates through storage operations. | `design-flow` | tests, manual operators |
 | `scripts/rules.py` | Stage declarations and the producer graph derived from artifact inputs. | `kernel.py`, `facts.py`, `schedule.py`, `store.py` | tests, anyone importing the registry |
+| `scripts/configuration.py` | Unified declaration reading and workspace path resolution. | `kernel.py` | configuration readers, tests |
+| `scripts/workflow.py` | Stage selection, recorded work scope and dependency closure over the complete registry. | `kernel.py`, `facts.py`, `schedule.py` | tests, configuration readers |
 | `scripts/facts.py` | Read-only event queries, content fingerprints, proof validity, input availability and signoff readiness. | `kernel.py`, `schedule.py` | internal, tests |
-| `scripts/schedule.py` | Selects one action from current facts, unresolved repairs, dependencies and execution order. | `kernel.py` | internal, tests |
+| `scripts/schedule.py` | Builds runnable candidates from required conclusions and repair duties, then selects a logical action using readiness and execution order. | `kernel.py` | internal, tests |
 | `scripts/store.py` | Event-log I/O, schema validation, input protection, dispatch handoff, author carry and artifact publication. | `kernel.py`, `facts.py`, `schedule.py` | internal, tests |
 
 Start with `kernel.main` for commands, `schedule.decide` for action selection,
@@ -37,13 +39,24 @@ reason in both the response and the recorded outcome.
 - Per-stage logic, schemas, or templates. Those live in `skills/<stage>/`.
 - Skill-private constants. Those live in `skills/<stage>/references/`.
 - Project-wide documentation and design rationale. Those live at the top level and under `docs/`.
-- Protocol semantics: verb inventories (`kernel.py <verb> --help`), event-type inventories (their schemas under `references/schemas/events/`), validity rules and module-internal behavior (the architecture document).
+- Protocol semantics: verb inventories (`kernel.py <verb> --help`), event-type inventories (their schemas under `references/schemas/events/`), validity rules and workspace-internal behavior (the architecture document).
 
 ## Relationship to `skills/`
 
 Stage-specific instructions, scripts and result schemas live under `skills/`.
 Adding a stage requires a `Rule` in `scripts/rules.py`; its artifact selectors
-determine dependencies. A forward pipeline stage also belongs in `FORWARD_PRIORITY`.
+determine producers and repair owners, while `requires` declares engineering checks.
+`FORWARD_PRIORITY` orders work; it does not define a task's required conclusions.
+`apply --config <file>` accepts a YAML mapping with a non-empty `workspace` path and `targets`.
+Relative workspace paths resolve against the declaration file’s directory. Apply creates a missing
+engineering root, preserves existing contents and returns the absolute `workspace` path. Subsequent
+commands use `--workspace`; RTL top names remain `module` in `manifest.json`.
+Unchanged targets leave the selection intact, including after completion; different targets
+require collected runs. `decide` selects the next action from the accepted configuration and
+current evidence; `DONE` means the necessary conclusions are currently valid. The saved
+selection and engineering events support recovery and subsequent work in the same workspace.
+Known failures and revalidation caused by published changes survive target updates.
+`status` distinguishes the targets and required stages from the complete stage inventory.
 Check consumers of stage names, including the shared result envelope's `stage`
 enum and the specification's requirement `judge` enum, along with the cross-stage
 contract tests.

@@ -50,7 +50,7 @@ The workflow engine connects these activities across iterations. **It coordinate
 execution through artifact dependencies and links checking conclusions to
 artifact versions, identifying work that needs reassessment while retaining
 passing results that still apply.** Artifacts and run records persist in the
-module workspace, allowing development to continue across sessions.
+engineering workspace, allowing development to continue across sessions.
 
 **Deliverables include specifications, RTL, UVM testbenches, constraints,
 synthesized netlists, and verification and analysis reports.**
@@ -76,20 +76,32 @@ skill in a separate session before starting development.
    Start a session and ask the agent to list the VeriPower skills to confirm
    that the plugin loaded.
 
-2. **Prepare the original requirements** at `{module_dir}/intent/brainstorm.md`
-   and copy referenced material into `{module_dir}/intent/`. Replace
-   `{module_dir}` with the absolute path to your module workspace.
+2. **Provide the original requirements and references, and choose an engineering workspace.**
+   Ask the agent to organize the materials under `{workspace_dir}/intent/`, or prepare
+   `intent/brainstorm.md` and its references yourself. Replace `{workspace_dir}` with
+   the absolute path to your engineering workspace.
    An existing suitable specification can be used directly. If the requirements
    need discussion, use the `brainstorm` skill in a separate session and review
    the resulting document before starting the flow.
 
 3. **Start a new session with VeriPower enabled and ask:**
 
-    > Run the design-flow skill for {module_dir}.
+    > Run the design-flow skill for {workspace_dir}, using the original requirements and references I provided. Complete functional verification and synthesis for this task.
+
+Describe the delivery you need, or specify stage conclusions yourself. The agent uses a
+declaration you supply or creates one containing `workspace` and `targets`, choosing its
+filename and location during the task. You need not prepare YAML or choose a filename in
+advance.
+
+The agent submits it with `apply --config` and uses `decide --workspace` for the
+next action. Apply creates a missing engineering root or uses the existing tree. The engine
+includes necessary producers and engineering checks. After completion and collection of all
+runs, the agent can update the same declaration for the next delivery in this workspace,
+reusing applicable evidence.
 
 The agent proceeds within your authorization and brings back questions that need
 your input. Published artifacts are under `Design/` and `Verification/` in the
-module workspace.
+engineering workspace.
 
 ## Documentation
 

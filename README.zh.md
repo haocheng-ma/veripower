@@ -29,7 +29,7 @@ VeriPower 接入 Claude Code、OpenCode、DeepSeek Harness、Codex 等 agent har
 - **需求驱动验证。** 以原始需求和独立参考材料建立测试点、参考模型与判定依据。功能仿真、lint/CDC、综合、时序和功耗分析检查功能及工程指标；独立评审核查激励、观测和检查逻辑能否检出不符合要求的行为并触发失败判定。
 - **诊断与关联修订。** 执行者结合成因诊断与修改影响评估，确定负责修改的任务，并分析修订对其他要求及成果配套关系的影响。由负责相应成果的任务实施修订，并协调受影响的工作。
 
-流程引擎使各轮工作有序衔接。**它依据成果依赖协调执行，维护检验结论与成果版本的对应关系，识别需要重新评估的工作，并保留仍然适用的通过结果**。成果与运行记录保存在模块工作目录中，支持跨会话继续开发。
+流程引擎使各轮工作有序衔接。**它依据成果依赖协调执行，维护检验结论与成果版本的对应关系，识别需要重新评估的工作，并保留仍然适用的通过结果**。成果与运行记录保存在工程工作目录中，支持跨会话继续开发。
 
 **交付内容包括规格、RTL、UVM 验证环境、约束、综合网表，以及验证和分析报告。**
 
@@ -46,13 +46,17 @@ Agent 使用的执行环境需要具备：
 
 1. **安装并启用 VeriPower。** 按所用平台的指南操作：[Claude Code](.claude/README.md)、[OpenCode v2](.opencode/README.md)、[OpenCode v1.19.0](https://github.com/chipweaver/veripower/blob/opencode-v1/.opencode/README.md)、[DeepSeek Harness](.dsh/README.md) 或 [Codex](.codex-plugin/README.md)。开启会话，让 agent 列出 VeriPower skills，确认插件已加载。
 
-2. **准备原始需求。** 将需求保存为 `{module_dir}/intent/brainstorm.md`，引用材料复制到 `{module_dir}/intent/`。`{module_dir}` 表示模块工作目录的绝对路径。已有合适规格可以直接使用；需要讨论需求时，在独立会话中使用 `brainstorm` skill，并在开始流程前复核生成的文档。
+2. **提供原始需求和参考材料，选定工程位置。** 可以交给 agent 整理到 `{workspace_dir}/intent/`，也可以自行准备 `intent/brainstorm.md` 及其引用材料。`{workspace_dir}` 表示工程工作目录的绝对路径。已有合适规格可以直接使用；需要讨论需求时，在独立会话中使用 `brainstorm` skill，并在开始流程前复核生成的文档。
 
 3. **开启已启用 VeriPower 的新会话，提出：**
 
-    > 为 {module_dir} 运行 design-flow skill。
+    > 为 {workspace_dir} 运行 design-flow skill，使用我提供的原始需求和参考材料，本次完成功能验证和综合。
 
-Agent 在已有授权范围内继续工作，需要你补充信息或作出决定时再提出。发布的成果位于模块工作目录下的 `Design/` 和 `Verification/`。
+说明本次交付目标，也可以直接指定需要取得的阶段结论。Agent 沿用你提供的声明，或在任务中自行确定文件名和保存位置，创建包含 `workspace` 与 `targets` 的统一声明；你无需提前准备 YAML 或起好文件名。
+
+Agent 通过 `apply --config` 提交，再用 `decide --workspace` 推进工作。Apply 创建缺失的工程根目录或使用已有工程，engine 补齐必要生产者和工程检查。工作完成且全部运行收取后，agent 可以更新同一声明，在同一 workspace 继续下一组交付，复用仍适用的证据。
+
+Agent 在已有授权范围内继续工作，需要你补充信息或作出决定时再提出。发布的成果位于工程工作目录下的 `Design/` 和 `Verification/`。
 
 ## 文档导航
 
